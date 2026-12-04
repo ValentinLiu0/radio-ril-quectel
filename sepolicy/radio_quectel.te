@@ -1,0 +1,20 @@
+# The HAL binary is labelled hal_radio_default_exec, so it runs in the
+# platform hal_radio_default domain (hal_server_domain + net_domain).
+
+# AT serial ports.  Devices may label /dev/ttyUSB* as usb_serial_device
+# (platform default) or radio_device (vendor integration); allow both.
+allow hal_radio_default usb_serial_device:chr_file rw_file_perms;
+allow hal_radio_default radio_device:chr_file rw_file_perms;
+
+# DHCP client in libnetutils (do_dhcp).
+allow hal_radio_default self:packet_socket { create bind read write setopt getopt };
+
+# /proc/net/route and /sys/class/net/* used by the DHCP client.
+# net.<if>.dns* properties are owned by netd and are not writable from the
+# HAL domain; DataConnection therefore falls back to the configured DNS
+# address (the module's ECM DNS proxy).
+r_dir_file(hal_radio_default, proc_net)
+r_dir_file(hal_radio_default, sysfs_net)
+
+# Optional vendor.radio.quectel.* overrides.
+get_prop(hal_radio_default, vendor_default_prop)

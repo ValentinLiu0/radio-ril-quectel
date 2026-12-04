@@ -1,0 +1,2 @@
+/vendor/bin/hw/android\.hardware\.radio-service\.quectel u:object_r:hal_radio_default_exec:s0
+/vendor/etc/radio-ril-quectel\.conf u:object_r:vendor_configs_file:s0

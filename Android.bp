@@ -1,0 +1,84 @@
+// Quectel EC2x/EG2x/EG9x/EM05 AIDL radio HAL.
+//
+// The service implements android.hardware.radio.{modem,network,sim,voice,
+// data,messaging,config} at AIDL version 5 (the current version in this
+// AOSP 17 tree) and drives the modem exclusively through AT commands.
+
+package {
+    default_applicable_licenses: ["radio_ril_quectel_license"],
+}
+
+license {
+    name: "radio_ril_quectel_license",
+    visibility: [":__subpackages__"],
+    license_kinds: ["SPDX-license-identifier-Apache-2.0"],
+    license_text: ["LICENSE"],
+}
+
+cc_defaults {
+    name: "radio_ril_quectel_defaults",
+    vendor: true,
+    cpp_std: "c++20",
+    local_include_dirs: ["src"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Wno-unused-parameter",
+    ],
+    shared_libs: [
+        "android.hardware.radio-V5-ndk",
+        "android.hardware.radio.config-V5-ndk",
+        "android.hardware.radio.data-V5-ndk",
+        "android.hardware.radio.messaging-V5-ndk",
+        "android.hardware.radio.modem-V5-ndk",
+        "android.hardware.radio.network-V5-ndk",
+        "android.hardware.radio.sim-V5-ndk",
+        "android.hardware.radio.voice-V5-ndk",
+        "libbase",
+        "libbinder_ndk",
+        "libcutils",
+        "liblog",
+        "libnetutils",
+        "libutils",
+    ],
+}
+
+cc_binary {
+    name: "android.hardware.radio-service.quectel",
+    defaults: ["radio_ril_quectel_defaults"],
+    relative_install_path: "hw",
+    srcs: [
+        "src/main.cpp",
+        "src/at/AtChannel.cpp",
+        "src/common/Config.cpp",
+        "src/common/Executor.cpp",
+        "src/hal/RadioConfig.cpp",
+        "src/hal/RadioContext.cpp",
+        "src/hal/RadioData.cpp",
+        "src/hal/RadioMessaging.cpp",
+        "src/hal/RadioModem.cpp",
+        "src/hal/RadioNetwork.cpp",
+        "src/hal/RadioSim.cpp",
+        "src/hal/RadioVoice.cpp",
+        "src/hal/generated/RadioConfigDefaults.cpp",
+        "src/hal/generated/RadioDataDefaults.cpp",
+        "src/hal/generated/RadioMessagingDefaults.cpp",
+        "src/hal/generated/RadioModemDefaults.cpp",
+        "src/hal/generated/RadioNetworkDefaults.cpp",
+        "src/hal/generated/RadioSimDefaults.cpp",
+        "src/hal/generated/RadioVoiceDefaults.cpp",
+        "src/modem/BackendFactory.cpp",
+        "src/modem/quectel/DataConnection.cpp",
+        "src/modem/quectel/QuectelBackend.cpp",
+    ],
+    init_rc: ["rc/android.hardware.radio.quectel.rc"],
+    vintf_fragments: ["vintf/android.hardware.radio.quectel.xml"],
+    required: ["radio-ril-quectel.conf"],
+}
+
+prebuilt_etc {
+    name: "radio-ril-quectel.conf",
+    src: "config/radio-ril-quectel.conf",
+    vendor: true,
+    filename_from_src: true,
+}

@@ -1,0 +1,7 @@
+service vendor.radio-quectel /vendor/bin/hw/android.hardware.radio-service.quectel
+    class hal
+    user radio
+    group radio inet misc log readproc wakelock
+    capabilities BLOCK_SUSPEND NET_ADMIN NET_RAW
+    # The AT port must be readable/writable by the radio user; the device
+    # ueventd rules (or the vendor file_contexts) are responsible for that.
