@@ -13,16 +13,23 @@
 #include "common/Log.h"
 #include "modem/quectel/QuectelBackend.h"
 
-namespace quectel {
-namespace modem {
+namespace quectel
+{
+namespace modem
+{
 
-std::unique_ptr<ModemBackend> createModemBackend(const ::quectel::Config& config) {
-    if (config.backend.empty() || config.backend == "quectel") {
-        return std::make_unique<quectel::QuectelBackend>(config);
-    }
-    QLOGE("unknown radio backend '%s', falling back to quectel", config.backend.c_str());
-    return std::make_unique<quectel::QuectelBackend>(config);
+std::unique_ptr<ModemBackend>
+createModemBackend (const ::quectel::Config &config)
+{
+	if (config.backend.empty () || config.backend == "quectel")
+		{
+			return std::make_unique<quectel::QuectelBackend> (
+				config);
+		}
+	QLOGE ("unknown radio backend '%s', falling back to quectel",
+	       config.backend.c_str ());
+	return std::make_unique<quectel::QuectelBackend> (config);
 }
 
-}  // namespace modem
-}  // namespace quectel
+} // namespace modem
+} // namespace quectel

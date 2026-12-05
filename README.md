@@ -14,8 +14,11 @@ It provides:
 * modem identity, radio power and radio capability,
 * SIM slot status and phone capability.
 
-IMS (VoLTE/VoNR) and SAP are intentionally not registered; the device uses
-CS voice (with CS fallback where the network requires it).
+IMS is provided by the AOSP 17 `ImsStack` package (SIP/RTP, registration,
+MMTEL, SMS, config and media); the radio HAL itself remains an AT/CSFB voice
+path.  The device overlays select `com.android.imsstack` as the MMTEL/RCS
+implementation and enable the CMCC VoLTE carrier flags.  SAP is not
+implemented.
 
 ## Contents
 
@@ -76,7 +79,7 @@ interface a new module family has to implement; see
 | `EC2x&EG2x&EG9x&EM05_Series_AT_Commands_Manual` V2.2 / QCFG V1.6 | `AT+QENG` field order, `AT+COPS=?` tuple order, `AT+CPBW`, `AT+CNMA`, `AT+QCFG="urcport/sms"` | Current parsers and phonebook/scan implementation |
 | `EC2xEG2xEG9xEM05系列_MUX_应用指导_V1.0` | CMUX is supported on UART1 only; USB exposes separate interfaces | No CMUX needed; the HAL opens one AT interface |
 | `EC2xEG2xEG9xEM05系列_QSIMCFG_AT命令手册_V1.0` | `AT+QSIMCFG="slot_status"`, `"app_type"`, `"atr"`, physical SIM enable/disable | `getIccCardStatus`, `getSimSlotsStatus`, AT R, UICC enablement |
-| `EC2xEG9xEG2x-GEM05_Series_IMS_Application_Note_V1.0` | `AT+QCFG="ims"`, `AT+QMBNCFG`; IMS registration is optional | Not implemented; no IMS HAL is published |
+| `EC2xEG9xEG2x-GEM05_Series_IMS_Application_Note_V1.0` | `AT+QCFG="ims"`, `AT+QMBNCFG`; VoLTE capability/MBN | AOSP `ImsStack` is the IMS service; modem MBN must expose VoLTE (`ims` returns `1,1`) |
 | `EC2xEG9xEG2x-GEM05系列_MMS_应用指导_V1.1` | `AT+QICSGP` + `AT+QIACT` for the MMS PDP, `AT+QMMS*` for the MMS client | Data path uses the same PDP activation; MMS is an app-layer service over data |
 | `EC2xEG9xEG2x-G系列_ATT_Data-Only_软件配置指导_V1.0` | Voice/ECC can be disabled for data-only SKUs | Not applied; this HAL is voice-capable |
 
@@ -84,7 +87,7 @@ interface a new module family has to implement; see
 
 | AIDL request | Backend action |
 | --- | --- |
-| `IRadioModem.getImei` / `getBasebandVersion` | `AT+CGSN` / `AT+CGMR` |
+| `IRadioModem.getImei` / `getImeisv` / `getBasebandVersion` | `AT+CGSN` / IMEISV derived from IMEI (SVN 00) / `AT+CGMR` |
 | `IRadioModem.setRadioPower` | `AT+CFUN=0/1` |
 | `IRadioNetwork.getVoiceRegistrationState` / `getDataRegistrationState` | `AT+CREG?` / `AT+CEREG?` (fallback `AT+CGREG?`) |
 | `IRadioNetwork.getOperator` | `AT+COPS?` (+ numeric-format query) |
@@ -249,6 +252,46 @@ To make voice calls at this site one of these is required:
 The HAL now parses `AT+CEER` into `LastCallFailCause`, so a failed call is
 reported as cause 21 rather than a generic modem error.
 
+## IMS/VoLTE service
+
+The IMS service is the complete AOSP 17 `ImsStack` module (system_ext
+privileged app plus `libimsstack.so`, ImsConfig, ImsRegistration, ImsSms and
+media support).  It is added to the r58x product by
+`product/radio-ril-quectel.mk`:
+
+```make
+PRODUCT_PACKAGES += ImsStack
+```
+
+Device configuration selects it and enables VoLTE:
+
+* `device/open-rk3588/r58x/overlay/frameworks/base/core/res/res/values/config.xml`
+  sets `config_device_volte_available=true`, and leaves VT/WFC off.
+* `device/open-rk3588/r58x/overlay/packages/services/Telephony/res/values/config.xml`
+  sets `config_ims_mmtel_package`/`config_ims_rcs_package` to
+  `com.android.imsstack`.
+* `packages/apps/CarrierConfig/assets/carrier_config_carrierid_1435_China-Mobile.xml`
+  sets `carrier_volte_available_bool=true`, the CMCC IMS package override and
+  emergency-first-over-IMS for carrier ID 1435.
+
+This makes the framework bind `ImsStack` as the device MMTEL service instead
+of the carrier/device default being empty.  It is deliberately **not** a
+reimplementation of SIP/RTP in the radio HAL.
+
+The modem side still needs VoLTE capability.  With the current
+`NoV_OpenMkt-Commercial-CMCC` MBN, `AT+QCFG="ims"` is `0,0` (or `1,0` when
+forced), so `ImsStack` has no VoLTE bearer to register over.  A CMCC VoLTE MBN
+must be loaded, and `AT+QCFG="ims"` must return `1,1`, before IMS registration
+can succeed.  In that state the AOSP stack needs the carrier IMS APN/PDN; the
+current EC20 ECM path exposes one USB network interface, so multi-PDN/IMS APN
+support on the modem is a prerequisite.
+
+Build the pieces with:
+
+```sh
+m ImsStack TeleService CarrierConfig framework-res systemextimage
+```
+
 ## Firmware EC20CNHDLGR09A08M1G
 
 The supplied update package is `EC20CNHDLGR09A08M1G` (MDM9607, `update/`).
@@ -329,7 +372,7 @@ fallback.
 
    ```
    AT+QCFG="usbnet",1     # ECM (or 3 for RNDIS)
-   AT+QCFG="ims",1        # only if a VoLTE stack is added later
+   AT+QCFG="ims",1        # requires a VoLTE-capable MBN; see the IMS section
    ```
 
    Reboot/power-cycle the module after changing `usbnet`.  Alternatively set
@@ -409,9 +452,12 @@ implement the same interface over its own transport.
 * Only one logical modem / one physical SIM slot is reported.
 * The ECM/RNDIS data path configures IPv4 only; DHCPv6/SLAAC is not
   implemented.
-* IMS, SAP, eSIM profile management and STK proactive commands are not
-  implemented; STK envelope/terminal-response requests are acknowledged
-  without forwarding.
+* IMS is delegated to the AOSP `ImsStack`; it needs a carrier IMS PDN and a
+  VoLTE-capable modem MBN.  The current EC20-CN MBN is `NoV` (`AT+QCFG="ims"`
+  reports `0,0`), so VoLTE cannot register on this SIM/firmware without a
+  Quectel CMCC VoLTE MBN.
+* SAP, eSIM profile management and STK proactive commands are not implemented;
+  STK envelope/terminal-response requests are acknowledged without forwarding.
 * `data_mode=ppp` is reserved.  AOSP 17 does not ship `external/ppp`; use ECM
   or RNDIS, or provide a pppd binary separately.
 * `getAvailableNetworks`/`startNetworkScan` use `AT+COPS=?`, which can take
@@ -458,8 +504,20 @@ implement the same interface over its own transport.
   `+COPS: (2,"CHINA MOBILE","CMCC","46000",7),,(0-4),(0-2)`; this previously
   exposed the long-name/numeric mix-up fixed in `scanOperators()`.
 
+* IMS service integration was exercised after pushing `ImsStack`,
+  `TeleService`, `CarrierConfig` and `framework-res`: `dumpsys activity
+  services` shows `com.android.imsstack/.imsservice.ImsService` bound from
+  `com.android.phone`, and ImsStack logs show its MMTEL feature manager.
+  Its advertised capabilities remain `Voice: false...` because the modem MBN
+  has no VoLTE (`AT+QCFG="ims"` is `1,0` even when forced); there is no IMS
+  registration to expose.  This is the expected state until a CMCC VoLTE MBN
+  and IMS PDN are available.
 * Calls and SMS were not placed to a live destination during this run.
   Call-state filtering and SMS PDU/CNMI paths are compiled and the AT
   commands were validated against the V2.2/QCFG V1.6 manuals.
+* IMEI SV: the EC20 AT set exposes `AT+CGSN` (IMEI) and `AT+CGSN=0` (SN),
+  but no IMEISV command.  The HAL therefore returns the 16-digit IMEISV
+  `first 14 IMEI digits + "00"` and reports `ImeiInfo.svn = "00"`; this
+  replaces the previous invalid 17-digit `IMEI + "00"`/empty SVN.
 * `.software/` (QFirehose source) was removed from the radio source tree;
   the HAL/vendor image build no longer has the duplicate `QFirehose` module.

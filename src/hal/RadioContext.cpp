@@ -13,91 +13,146 @@
 #include "common/Log.h"
 #include "hal/RadioHals.h"
 
-namespace quectel {
-namespace radio {
+namespace quectel
+{
+namespace radio
+{
 
-RadioContext::RadioContext(Config config)
-        : mConfig(std::move(config)),
-          mBackend(modem::createModemBackend(mConfig)) {
-    mBackend->setEvents(this);
-    mBackend->setWorkPoster([this](std::function<void()> task) { post(std::move(task)); });
+RadioContext::RadioContext (Config config)
+	: mConfig (std::move (config)),
+	  mBackend (modem::createModemBackend (mConfig))
+{
+	mBackend->setEvents (this);
+	mBackend->setWorkPoster ([this] (std::function<void ()> task)
+					 { post (std::move (task)); });
 }
 
-RadioContext::~RadioContext() { stop(); }
+RadioContext::~RadioContext () { stop (); }
 
-bool RadioContext::start() { return mBackend->start(); }
-
-void RadioContext::stop() {
-    mExecutor.stop();
-    mBackend->stop();
+bool
+RadioContext::start ()
+{
+	return mBackend->start ();
 }
 
-void RadioContext::post(std::function<void()> task) {
-    mExecutor.post(std::move(task));
+void
+RadioContext::stop ()
+{
+	mExecutor.stop ();
+	mBackend->stop ();
 }
 
-bool RadioContext::ready() const { return mBackend && mBackend->isReady(); }
-
-void RadioContext::setHals(RadioModem* modem, RadioNetwork* network, RadioSim* sim,
-                           RadioVoice* voice, RadioData* data, RadioMessaging* messaging,
-                           RadioConfig* config) {
-    mModem = modem;
-    mNetwork = network;
-    mSim = sim;
-    mVoice = voice;
-    mData = data;
-    mMessaging = messaging;
-    mConfigHal = config;
+void
+RadioContext::post (std::function<void ()> task)
+{
+	mExecutor.post (std::move (task));
 }
 
-void RadioContext::onRadioStateChanged(bool on) {
-    if (mModem) mModem->notifyRadioState(on);
+bool
+RadioContext::ready () const
+{
+	return mBackend && mBackend->isReady ();
 }
 
-void RadioContext::onSimStatusChanged() {
-    if (mSim) mSim->notifySimStatusChanged();
-    if (mConfigHal) mConfigHal->notifySimSlotsChanged();
+void
+RadioContext::setHals (RadioModem *modem, RadioNetwork *network, RadioSim *sim,
+		       RadioVoice *voice, RadioData *data,
+		       RadioMessaging *messaging, RadioConfig *config)
+{
+	mModem = modem;
+	mNetwork = network;
+	mSim = sim;
+	mVoice = voice;
+	mData = data;
+	mMessaging = messaging;
+	mConfigHal = config;
 }
 
-void RadioContext::onRegistrationChanged(bool dataDomain) {
-    if (mNetwork) mNetwork->notifyRegistrationChanged(dataDomain);
+void
+RadioContext::onRadioStateChanged (bool on)
+{
+	if (mModem)
+		mModem->notifyRadioState (on);
 }
 
-void RadioContext::onSignalStrengthChanged(const modem::SignalStrength& signal) {
-    if (mNetwork) mNetwork->notifySignalStrength(signal);
+void
+RadioContext::onSimStatusChanged ()
+{
+	if (mSim)
+		mSim->notifySimStatusChanged ();
+	if (mConfigHal)
+		mConfigHal->notifySimSlotsChanged ();
 }
 
-void RadioContext::onCallStateChanged() {
-    if (mVoice) mVoice->notifyCallStateChanged();
+void
+RadioContext::onRegistrationChanged (bool dataDomain)
+{
+	if (mNetwork)
+		mNetwork->notifyRegistrationChanged (dataDomain);
 }
 
-void RadioContext::onIncomingCall() {
-    if (mVoice) mVoice->notifyIncomingCall();
+void
+RadioContext::onSignalStrengthChanged (const modem::SignalStrength &signal)
+{
+	if (mNetwork)
+		mNetwork->notifySignalStrength (signal);
 }
 
-void RadioContext::onDataCallsChanged(const std::vector<modem::DataCall>& calls) {
-    if (mData) mData->notifyDataCallsChanged(calls);
+void
+RadioContext::onCallStateChanged ()
+{
+	if (mVoice)
+		mVoice->notifyCallStateChanged ();
 }
 
-void RadioContext::onNewSms(const std::string& pduHex) {
-    if (mMessaging) mMessaging->notifyNewSms(pduHex);
+void
+RadioContext::onIncomingCall ()
+{
+	if (mVoice)
+		mVoice->notifyIncomingCall ();
 }
 
-void RadioContext::onNewSmsOnSim(int index) {
-    if (mMessaging) mMessaging->notifyNewSmsOnSim(index);
+void
+RadioContext::onDataCallsChanged (const std::vector<modem::DataCall> &calls)
+{
+	if (mData)
+		mData->notifyDataCallsChanged (calls);
 }
 
-void RadioContext::onSmsStatusReport(const std::string& pduHex) {
-    if (mMessaging) mMessaging->notifySmsStatusReport(pduHex);
+void
+RadioContext::onNewSms (const std::string &pduHex)
+{
+	if (mMessaging)
+		mMessaging->notifyNewSms (pduHex);
 }
 
-void RadioContext::onUssd(const modem::UssdMessage& message) {
-    if (mVoice) mVoice->notifyUssd(message);
+void
+RadioContext::onNewSmsOnSim (int index)
+{
+	if (mMessaging)
+		mMessaging->notifyNewSmsOnSim (index);
 }
 
-void RadioContext::onModemReset() {
-    if (mModem) mModem->notifyRadioState(false);
+void
+RadioContext::onSmsStatusReport (const std::string &pduHex)
+{
+	if (mMessaging)
+		mMessaging->notifySmsStatusReport (pduHex);
 }
 
-}  // namespace radio
-}  // namespace quectel
+void
+RadioContext::onUssd (const modem::UssdMessage &message)
+{
+	if (mVoice)
+		mVoice->notifyUssd (message);
+}
+
+void
+RadioContext::onModemReset ()
+{
+	if (mModem)
+		mModem->notifyRadioState (false);
+}
+
+} // namespace radio
+} // namespace quectel

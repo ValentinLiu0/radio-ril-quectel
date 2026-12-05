@@ -16,31 +16,34 @@
 #include <mutex>
 #include <thread>
 
-namespace quectel {
-namespace radio {
+namespace quectel
+{
+namespace radio
+{
 
-// Single-threaded task queue.  All AT traffic is funneled through one thread so
-// that command/response pairs can never interleave.
-class Executor {
-  public:
-    Executor();
-    ~Executor();
+// Single-threaded task queue.  All AT traffic is funneled through one thread
+// so that command/response pairs can never interleave.
+class Executor
+{
+      public:
+	Executor ();
+	~Executor ();
 
-    Executor(const Executor&) = delete;
-    Executor& operator=(const Executor&) = delete;
+	Executor (const Executor &) = delete;
+	Executor &operator= (const Executor &) = delete;
 
-    void post(std::function<void()> task);
-    void stop();
+	void post (std::function<void ()> task);
+	void stop ();
 
-  private:
-    void loop();
+      private:
+	void loop ();
 
-    std::thread mThread;
-    std::mutex mMutex;
-    std::condition_variable mCv;
-    std::deque<std::function<void()>> mQueue;
-    bool mStopping = false;
+	std::thread mThread;
+	std::mutex mMutex;
+	std::condition_variable mCv;
+	std::deque<std::function<void ()>> mQueue;
+	bool mStopping = false;
 };
 
-}  // namespace radio
-}  // namespace quectel
+} // namespace radio
+} // namespace quectel

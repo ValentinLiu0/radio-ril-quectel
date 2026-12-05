@@ -16,7 +16,7 @@
 #define LOG_TAG "QuectelRadio"
 #endif
 
-#define QLOGD(...) ALOGD(__VA_ARGS__)
-#define QLOGI(...) ALOGI(__VA_ARGS__)
-#define QLOGW(...) ALOGW(__VA_ARGS__)
-#define QLOGE(...) ALOGE(__VA_ARGS__)
+#define QLOGD(...) ALOGD (__VA_ARGS__)
+#define QLOGI(...) ALOGI (__VA_ARGS__)
+#define QLOGW(...) ALOGW (__VA_ARGS__)
+#define QLOGE(...) ALOGE (__VA_ARGS__)

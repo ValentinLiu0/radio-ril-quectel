@@ -9,7 +9,8 @@ PRODUCT_SOONG_NAMESPACES += vendor/valentinliu0/radio-ril-quectel
 
 PRODUCT_PACKAGES += \
     android.hardware.radio-service.quectel \
-    radio-ril-quectel.conf
+    radio-ril-quectel.conf \
+    ImsStack
 
 # Keep the AIDL NDK libraries on the vendor image.  The service links them
 # directly, but listing them also covers a vendor image that only ships the

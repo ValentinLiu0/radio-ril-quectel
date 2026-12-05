@@ -20,24 +20,29 @@
 #include <aidl/android/hardware/radio/RadioResponseInfo.h>
 #include <aidl/android/hardware/radio/RadioResponseType.h>
 
-namespace quectel {
-namespace radio {
+namespace quectel
+{
+namespace radio
+{
 
 namespace aidlradio = ::aidl::android::hardware::radio;
 
-inline aidlradio::RadioResponseInfo makeResponseInfo(
-        int32_t serial, aidlradio::RadioError error = aidlradio::RadioError::NONE) {
-    aidlradio::RadioResponseInfo info;
-    info.type = aidlradio::RadioResponseType::SOLICITED;
-    info.serial = serial;
-    info.error = error;
-    return info;
+inline aidlradio::RadioResponseInfo
+makeResponseInfo (int32_t serial,
+		  aidlradio::RadioError error = aidlradio::RadioError::NONE)
+{
+	aidlradio::RadioResponseInfo info;
+	info.type = aidlradio::RadioResponseType::SOLICITED;
+	info.serial = serial;
+	info.error = error;
+	return info;
 }
 
-inline aidlradio::RadioResponseInfo makeErrorInfo(
-        int32_t serial, aidlradio::RadioError error) {
-    return makeResponseInfo(serial, error);
+inline aidlradio::RadioResponseInfo
+makeErrorInfo (int32_t serial, aidlradio::RadioError error)
+{
+	return makeResponseInfo (serial, error);
 }
 
-}  // namespace radio
-}  // namespace quectel
+} // namespace radio
+} // namespace quectel
